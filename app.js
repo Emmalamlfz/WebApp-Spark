@@ -1,9 +1,31 @@
 "use strict";
 
 const STORAGE_KEY = "spark-vault.v1";
+const PROMPT_TARGET_GUIDE = {
+  general: "通用脑暴，优先给出可执行方向和下一步动作",
+  writing: "写作创作，产出文章/脚本/表达结构与亮点句式",
+  product: "产品方案，给出用户痛点、方案拆解、优先级与指标",
+  coding: "代码实现，给出技术方案、模块划分、伪代码与风险点",
+  marketing: "营销文案，给出受众洞察、卖点提炼和多版本文案",
+};
+const PROMPT_TONE_GUIDE = {
+  professional: "专业清晰，逻辑严谨，少废话",
+  concise: "简洁直接，重点优先，短句表达",
+  creative: "发散创意，提出新颖角度和替代方案",
+  friendly: "亲切自然，语气友好但保持信息密度",
+};
+const PROMPT_FORMAT_GUIDE = {
+  structured: "结构化分点，按「背景-目标-方案-下一步」输出",
+  table: "以表格为主，包含列：建议、原因、预期收益、执行难度",
+  checklist: "输出可执行 checklist，按优先级排序并可打勾",
+  plain: "纯文本，紧凑输出，不使用 markdown 表格",
+};
 
 const state = {
   sparks: [],
+  prompt: {
+    sourceSparkId: "",
+  },
   filters: {
     query: "",
     rangeDays: "all",
@@ -30,6 +52,12 @@ const dom = {
   exportBtn: document.getElementById("exportBtn"),
   importInput: document.getElementById("importInput"),
   sparkCardTemplate: document.getElementById("sparkCardTemplate"),
+  promptTargetSelect: document.getElementById("promptTargetSelect"),
+  promptToneSelect: document.getElementById("promptToneSelect"),
+  promptFormatSelect: document.getElementById("promptFormatSelect"),
+  generatePromptBtn: document.getElementById("generatePromptBtn"),
+  copyPromptBtn: document.getElementById("copyPromptBtn"),
+  promptOutput: document.getElementById("promptOutput"),
 };
 
 bootstrap();
@@ -76,6 +104,8 @@ function bindEvents() {
   dom.sparkList.addEventListener("click", handleListAction);
   dom.exportBtn.addEventListener("click", exportSparks);
   dom.importInput.addEventListener("change", importSparks);
+  dom.generatePromptBtn.addEventListener("click", handleGeneratePromptFromLatest);
+  dom.copyPromptBtn.addEventListener("click", handleCopyPrompt);
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "/" && document.activeElement !== dom.searchInput) {
@@ -178,6 +208,15 @@ function handleListAction(event) {
     return;
   }
 
+  if (action === "toPrompt") {
+    const promptText = buildPromptFromSpark(spark);
+    state.prompt.sourceSparkId = spark.id;
+    dom.promptOutput.value = promptText;
+    dom.promptOutput.focus();
+    dom.promptOutput.setSelectionRange(0, 0);
+    return;
+  }
+
   if (action === "delete") {
     const confirmed = confirm("确认删除这条灵感吗？");
     if (!confirmed) return;
@@ -185,6 +224,39 @@ function handleListAction(event) {
     persistStorage();
     render();
   }
+}
+
+function handleGeneratePromptFromLatest() {
+  const latestSpark = getLatestSpark();
+  if (!latestSpark) {
+    alert("暂无灵感可生成 Prompt，请先记录一条灵感。");
+    return;
+  }
+  const promptText = buildPromptFromSpark(latestSpark);
+  state.prompt.sourceSparkId = latestSpark.id;
+  dom.promptOutput.value = promptText;
+  dom.promptOutput.focus();
+  dom.promptOutput.setSelectionRange(0, 0);
+}
+
+function handleCopyPrompt() {
+  const text = dom.promptOutput.value.trim();
+  if (!text) {
+    alert("请先生成或输入 Prompt。");
+    return;
+  }
+  navigator.clipboard
+    .writeText(text)
+    .then(() => {
+      const original = dom.copyPromptBtn.textContent;
+      dom.copyPromptBtn.textContent = "已复制";
+      setTimeout(() => {
+        dom.copyPromptBtn.textContent = original;
+      }, 900);
+    })
+    .catch(() => {
+      alert("复制失败，请手动复制。");
+    });
 }
 
 function render() {
@@ -345,6 +417,13 @@ function getFilteredSparks() {
   return filtered;
 }
 
+function getLatestSpark() {
+  if (state.sparks.length === 0) return null;
+  return state.sparks.reduce((latest, current) => {
+    return current.createdAt > latest.createdAt ? current : latest;
+  });
+}
+
 function readStorage() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -473,6 +552,41 @@ function toShareText(spark) {
   const title = spark.title || "未命名灵感";
   const tags = spark.tags.length ? spark.tags.map((tag) => `#${tag}`).join(" ") : "";
   return `${title}\n${spark.content}\n${tags}`.trim();
+}
+
+function buildPromptFromSpark(spark) {
+  const title = spark.title || "未命名灵感";
+  const tags = spark.tags.length > 0 ? spark.tags.map((tag) => `#${tag}`).join(" ") : "无";
+  const target = dom.promptTargetSelect.value;
+  const tone = dom.promptToneSelect.value;
+  const outputFormat = dom.promptFormatSelect.value;
+
+  const targetGuide = PROMPT_TARGET_GUIDE[target] || PROMPT_TARGET_GUIDE.general;
+  const toneGuide = PROMPT_TONE_GUIDE[tone] || PROMPT_TONE_GUIDE.professional;
+  const formatGuide = PROMPT_FORMAT_GUIDE[outputFormat] || PROMPT_FORMAT_GUIDE.structured;
+
+  return [
+    "你是一个高质量的 AI 助手，请基于以下灵感进行深度扩展与落地化建议。",
+    "",
+    "【灵感信息】",
+    `- 标题：${title}`,
+    `- 内容：${spark.content}`,
+    `- 标签：${tags}`,
+    `- 记录时间：${formatDateTime(spark.createdAt)}`,
+    "",
+    "【任务目标】",
+    `- 用途：${targetGuide}`,
+    `- 语气：${toneGuide}`,
+    `- 输出格式：${formatGuide}`,
+    "",
+    "【输出要求】",
+    "1. 先提炼该灵感的核心问题/机会点（不超过 3 条）。",
+    "2. 给出至少 3 个可执行方案，并标注优先级（高/中/低）。",
+    "3. 每个方案补充：为什么可行、潜在风险、下一步行动。",
+    "4. 如果信息不足，请明确列出需要我补充的关键问题。",
+    "",
+    "请直接输出结果，不要重复我的输入内容。",
+  ].join("\n");
 }
 
 function escapeHtml(text) {

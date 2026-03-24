@@ -58,6 +58,55 @@
 
       <section class="panel review-panel">
         <h2>快速回看</h2>
+        <div class="prompt-workshop">
+          <div class="prompt-workshop-head">
+            <h3>Prompt 工坊</h3>
+            <p>把灵感一键转成可直接投喂 AI 的提示词</p>
+          </div>
+          <div class="prompt-controls">
+            <div class="prompt-field">
+              <label for="promptTargetSelect">用途</label>
+              <select id="promptTargetSelect">
+                <option value="general">通用脑暴</option>
+                <option value="writing">写作创作</option>
+                <option value="product">产品方案</option>
+                <option value="coding">代码实现</option>
+                <option value="marketing">营销文案</option>
+              </select>
+            </div>
+
+            <div class="prompt-field">
+              <label for="promptToneSelect">语气风格</label>
+              <select id="promptToneSelect">
+                <option value="professional">专业清晰</option>
+                <option value="concise">简洁直接</option>
+                <option value="creative">发散创意</option>
+                <option value="friendly">亲切自然</option>
+              </select>
+            </div>
+
+            <div class="prompt-field">
+              <label for="promptFormatSelect">输出格式</label>
+              <select id="promptFormatSelect">
+                <option value="structured">结构化分点</option>
+                <option value="table">表格</option>
+                <option value="checklist">Checklist</option>
+                <option value="plain">纯文本</option>
+              </select>
+            </div>
+          </div>
+          <div class="prompt-actions">
+            <button id="generatePromptBtn" type="button" class="primary-btn">从最新灵感生成 Prompt</button>
+            <button id="copyPromptBtn" type="button" class="secondary-btn">复制 Prompt</button>
+          </div>
+          <textarea
+            id="promptOutput"
+            rows="8"
+            class="prompt-output"
+            placeholder="这里会显示生成后的 Prompt，可继续手动编辑..."
+          ></textarea>
+        </div>
+
         <div class="filters">
           <input id="searchInput" type="search" placeholder="搜索标题、内容、标签（/ 快捷聚焦）" />
           <select id="rangeSelect">
@@ -96,6 +145,7 @@
         <div class="spark-card-actions">
           <button data-action="toggleStar" class="text-btn"></button>
           <button data-action="copy" class="text-btn">复制</button>
+          <button data-action="toPrompt" class="text-btn">生成Prompt</button>
           <button data-action="edit" class="text-btn">编辑</button>
           <button data-action="delete" class="danger-text-btn">删除</button>
         </div>

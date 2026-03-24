@@ -211,6 +211,51 @@ button {
   gap: 0.8rem;
 }
 
+.prompt-workshop {
+  border: 1px solid #dbeafe;
+  background: #f8fbff;
+  border-radius: 12px;
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.prompt-workshop-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.prompt-workshop-head p {
+  color: #64748b;
+  font-size: 0.84rem;
+}
+
+.prompt-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.prompt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.prompt-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.prompt-output {
+  min-height: 150px;
+  white-space: pre-wrap;
+}
+
 .filters {
   display: grid;
   grid-template-columns: minmax(220px, 1fr) 140px 140px auto;
@@ -378,6 +423,10 @@ kbd {
 }
 
 @media (max-width: 700px) {
+  .prompt-controls {
+    grid-template-columns: 1fr;
+  }
+
   .filters {
     grid-template-columns: 1fr 1fr;
   }
