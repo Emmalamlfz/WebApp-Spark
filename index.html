@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spark Vault - 灵感速记与回溯</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Spark Vault</h1>
+        <p class="subtitle">记录转瞬即逝的灵感，并快速回溯</p>
+      </div>
+      <div class="topbar-actions">
+        <button id="exportBtn" class="secondary-btn">导出 JSON</button>
+        <label for="importInput" class="secondary-btn import-label">导入 JSON</label>
+        <input id="importInput" type="file" accept="application/json" />
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel capture-panel">
+        <h2>快速记录</h2>
+        <p class="hint">快捷键：在输入框内按 <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd> 立即保存</p>
+        <form id="captureForm">
+          <label for="titleInput">标题（可选）</label>
+          <input id="titleInput" type="text" maxlength="80" placeholder="例如：产品新功能、写作点子、实验假设..." />
+
+          <label for="contentInput">灵感内容 *</label>
+          <textarea
+            id="contentInput"
+            rows="7"
+            maxlength="1500"
+            placeholder="把刚想到的内容快速记下来..."
+            required
+          ></textarea>
+
+          <label for="tagsInput">标签（可选，逗号分隔）</label>
+          <input id="tagsInput" type="text" maxlength="120" placeholder="例如：产品, 写作, side-project" />
+
+          <div class="form-actions">
+            <button type="submit" class="primary-btn">保存灵感</button>
+            <button type="reset" class="secondary-btn">清空</button>
+          </div>
+        </form>
+
+        <div class="flashback-box">
+          <div class="flashback-header">
+            <h3>灵感回溯</h3>
+            <button id="refreshFlashbackBtn" class="text-btn">换一个</button>
+          </div>
+          <div id="flashbackContent" class="flashback-content">
+            还没有可回溯的历史灵感，先记录第一条吧。
+          </div>
+        </div>
+      </section>
+
+      <section class="panel review-panel">
+        <h2>快速回看</h2>
+        <div class="prompt-workshop">
+          <div class="prompt-workshop-head">
+            <h3>Prompt 工坊</h3>
+            <p>把灵感一键转成可直接投喂 AI 的提示词</p>
+          </div>
+          <div class="prompt-controls">
+            <div class="prompt-field">
+              <label for="promptTargetSelect">用途</label>
+              <select id="promptTargetSelect">
+                <option value="general">通用脑暴</option>
+                <option value="writing">写作创作</option>
+                <option value="product">产品方案</option>
+                <option value="coding">代码实现</option>
+                <option value="marketing">营销文案</option>
+              </select>
+            </div>
+
+            <div class="prompt-field">
+              <label for="promptToneSelect">语气风格</label>
+              <select id="promptToneSelect">
+                <option value="professional">专业清晰</option>
+                <option value="concise">简洁直接</option>
+                <option value="creative">发散创意</option>
+                <option value="friendly">亲切自然</option>
+              </select>
+            </div>
+
+            <div class="prompt-field">
+              <label for="promptFormatSelect">输出格式</label>
+              <select id="promptFormatSelect">
+                <option value="structured">结构化分点</option>
+                <option value="table">表格</option>
+                <option value="checklist">Checklist</option>
+                <option value="plain">纯文本</option>
+              </select>
+            </div>
+          </div>
+          <div class="prompt-actions">
+            <button id="generatePromptBtn" type="button" class="primary-btn">从最新灵感生成 Prompt</button>
+            <button id="copyPromptBtn" type="button" class="secondary-btn">复制 Prompt</button>
+          </div>
+          <textarea
+            id="promptOutput"
+            rows="8"
+            class="prompt-output"
+            placeholder="这里会显示生成后的 Prompt，可继续手动编辑..."
+          ></textarea>
+        </div>
+
+        <div class="filters">
+          <input id="searchInput" type="search" placeholder="搜索标题、内容、标签（/ 快捷聚焦）" />
+          <select id="rangeSelect">
+            <option value="all">全部时间</option>
+            <option value="1">最近 24 小时</option>
+            <option value="3">最近 3 天</option>
+            <option value="7">最近 7 天</option>
+            <option value="30">最近 30 天</option>
+          </select>
+          <select id="sortSelect">
+            <option value="newest">最新优先</option>
+            <option value="oldest">最早优先</option>
+            <option value="updated">最近编辑</option>
+          </select>
+          <label class="checkbox-row">
+            <input id="starOnlyInput" type="checkbox" />
+            仅看收藏
+          </label>
+        </div>
+
+        <div id="statsBar" class="stats-bar"></div>
+        <div id="tagCloud" class="tag-cloud"></div>
+        <div id="timeline" class="timeline"></div>
+        <div id="sparkList" class="spark-list"></div>
+      </section>
+    </main>
+
+    <template id="sparkCardTemplate">
+      <article class="spark-card">
+        <div class="spark-card-head">
+          <h3 class="spark-title"></h3>
+          <span class="spark-time"></span>
+        </div>
+        <p class="spark-body"></p>
+        <div class="spark-tags"></div>
+        <div class="spark-card-actions">
+          <button data-action="toggleStar" class="text-btn"></button>
+          <button data-action="copy" class="text-btn">复制</button>
+          <button data-action="toPrompt" class="text-btn">生成Prompt</button>
+          <button data-action="edit" class="text-btn">编辑</button>
+          <button data-action="delete" class="danger-text-btn">删除</button>
+        </div>
+      </article>
+    </template>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
